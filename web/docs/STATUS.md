@@ -31,6 +31,14 @@
   Подсказки к ячейкам сделки (SLOT_HINT), журнал — все известные предательства, «Продолжить» — главная кнопка титула.
   Скрипты осмотра: `_dosref/ux_tour.mjs`, `ux_probe.mjs`, `ux_land.mjs` → `_dosref/shots_ux/`.
 
+## Редактор текстов (`remake/editor.html`, только через `_dosref/serve.py`)
+Правила, повесть, 44 истории с картинками; прямая правка RU-текста (`POST /__save` → `assets/i18n/ru/...`),
+заявки для Claude → `remake_art/edits.json` (`GET/POST /__edits`). Когда пользователь говорит «обработай правки»:
+- `type: text, status: pending` → прочитать `text`/`selection`/`instruction`, учесть GLOSSARY/STYLE и подстановки {…},
+  записать `proposal` (весь новый текст поля) и `status: proposed` (+ `note`); пользователь принимает в редакторе.
+- `type: image` → поправить промпт задания `target.job` в `remake_art/jobs.json`, `remake_art.py run`, проверить,
+  `pick` (картинка сразу в игре), `status: done` + `note`.
+
 ## Перевод (RU готов целиком)
 - Игра: `assets/i18n/ru/*`, проверка `node tools/i18n_check.mjs ru`, `node tools/test_i18n.mjs`.
 - Библиотека: правила + оригинальная повесть 1987 г. (из `../Rules-and-Novella.pdf`, `tools/import_booklet.py`).

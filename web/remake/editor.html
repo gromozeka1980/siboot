@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор текстов</title>
+<!-- Local tool (needs _dosref/serve.py): read the rules, the novella and the 44 stories with their pictures,
+     edit the Russian text in place (saved into assets/i18n/ru/...), and queue requests for Claude:
+     "rewrite this passage so that ..." and "redraw this picture so that ...". The queue is remake_art/edits.json. -->
+<style>
+:root { --bg: #17131f; --panel: #221c2d; --panel2: #2b2438; --line: #3a3149; --ink: #efe6d6; --muted: #a596b4; --gold: #e0b45c; --ok: #7fc98a; --bad: #e07a5f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 Inter, system-ui, sans-serif; display: grid; grid-template-columns: 280px minmax(0, 1fr) 340px; height: 100vh; }
+nav, main, #queue { overflow: auto; min-height: 0; }
+nav { border-right: 1px solid var(--line); padding: 12px 8px; }
+nav h3 { margin: 14px 8px 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+nav button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--ink); padding: 5px 8px; border-radius: 6px; cursor: pointer; font: inherit; }
+nav button:hover { background: var(--panel2); } nav button.on { background: var(--panel2); color: var(--gold); }
+nav button .n { color: var(--muted); font-size: 12px; margin-right: 6px; }
+nav button.dirty::after, nav button.asked::after { content: ' ●'; color: var(--gold); }
+main { padding: 18px 26px 80px; }
+main h1 { font-family: Georgia, serif; font-weight: 500; margin: 0 0 4px; }
+.hint { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
+.block { margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.block .lab { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+.en { color: var(--muted); font-size: 12.5px; margin: 0 0 6px; white-space: pre-wrap; display: none; }
+body.show-en .en { display: block; }
+textarea { width: 100%; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  font: 16px/1.5 Georgia, serif; resize: none; overflow: hidden; }
+textarea:focus { outline: none; border-color: var(--gold); }
+textarea.changed { border-color: var(--gold); background: #2f2a1f; }
+.row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+.btn { background: var(--panel2); border: 1px solid var(--line); color: var(--ink); padding: 5px 10px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; }
+.btn:hover { border-color: var(--gold); } .btn.primary { background: var(--gold); color: #20180c; border-color: var(--gold); }
+.btn[hidden] { display: none; }
+figure { margin: 0 0 16px; } figure img { max-width: 100%; border-radius: 10px; display: block; }
+figure figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.variants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.variants figure { margin: 0; }
+.ask { display: none; margin-top: 6px; } .ask.open { display: block; }
+.ask textarea { font: 14px/1.4 Inter, system-ui, sans-serif; min-height: 54px; }
+.ask .sel { color: var(--gold); font-size: 12.5px; margin-bottom: 4px; white-space: pre-wrap; }
+.opt { border-left: 3px solid var(--gold); padding-left: 10px; margin: 10px 0; }
+#queue { border-left: 1px solid var(--line); padding: 12px; }
+#queue h3 { margin: 4px 0 10px; font-family: Georgia, serif; font-weight: 500; font-size: 20px; }
+.req { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; background: var(--panel); font-size: 13px; }
+.req .where { color: var(--gold); cursor: pointer; } .req .st { float: right; font-size: 11px; color: var(--muted); }
+.req.proposed { border-color: var(--gold); } .req.done .st { color: var(--ok); } .req.rejected { opacity: .55; }
+.req .prop { background: #2f2a1f; border-radius: 8px; padding: 6px 8px; margin: 6px 0; white-space: pre-wrap; font-family: Georgia, serif; font-size: 14px; }
+.req .instr { margin: 4px 0; }
+.tokens { font-size: 12px; color: var(--muted); }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #20180c; padding: 8px 16px; border-radius: 10px; font-weight: 600; }
+label.sw { color: var(--muted); font-size: 13px; cursor: pointer; }
+@media (max-width: 1150px) { body { grid-template-columns: 230px minmax(0, 1fr); } #queue { display: none; } body.queue-open #queue { display: block; position: fixed; right: 0; top: 0; bottom: 0; width: min(360px, 90vw); background: var(--bg); z-index: 5; }
+  #qbtn { display: block; } }
+@media (max-width: 700px) { body { display: block; height: auto; } nav { max-height: 35vh; border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 14px; } }
+#qbtn { display: none; position: fixed; right: 12px; top: 12px; z-index: 6; }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="main"><p class="hint">Загрузка…</p></main>
+<aside id="queue"></aside>
+<button class="btn" id="qbtn">Очередь</button>
+<script type="module">
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const get = (u, as = 'json') => fetch(u, { cache: 'no-store' }).then(r => (r.ok ? r[as]() : null)).catch(() => null);
+const post = (u, body) => fetch(u, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); };
+const NAMES = { 2: 'Кендра', 3: 'Гардбор', 4: 'Вики', 5: 'Локшер', 6: 'Зуби', 7: 'Скордокотт' };
+const pad2 = n => String(n).padStart(2, '0');
+
+const [manual, novella, manualEn, novellaEn, ui, manifest] = await Promise.all([
+  get('../assets/i18n/ru/library/manual.json'), get('../assets/i18n/ru/library/novella.json'),
+  get('../assets/library/manual.json'), get('../assets/library/novella.json'),
+  get('../assets/i18n/ru/ui.json'), get('../assets/remake/manifest.json')]);
+const has = new Set(manifest || []);
+const RULE_SHOTS = { 1: 'title', 2: 'duel', 3: 'deal', 5: 'dialogue', 6: 'promises', 7: 'builder', 8: 'feelings', 11: 'characters', 12: 'journal', 13: 'title', 14: 'story', 16: 'defence' };
+const stories = {}, storiesEn = {};
+await Promise.all(Array.from({ length: 44 }, (_, i) => i + 1).map(async n => {
+  stories[n] = await get(`../assets/i18n/ru/stories/story${n}.json`);
+  const raw = await get(`../assets/text/story${n}.txt`, 'text');
+  storiesEn[n] = raw ? raw.split('\\')[0].trim() : '';
+}));
+let edits = (await get('/__edits')) || [];
+const bust = Date.now();
+const art = f => `../assets/remake/${f}?v=${bust}`;
+
+// ---- the list of everything: id -> {title, render}
+const items = [];
+manual.sections.forEach((s, i) => items.push({ id: `rules-${i}`, group: 'Правила', n: i + 1, title: s.title }));
+novella.parts[0].chapters.forEach((c, i) => items.push({ id: `novella-${i}`, group: 'Повесть', n: i + 1, title: c.title }));
+for (let n = 1; n <= 44; n++) items.push({ id: `story-${n}`, group: 'Истории', n, title: (stories[n]?.text || '').replace(/\{[^}]*\}/g, '…').trim().slice(0, 38) + '…' });
+
+function drawNav(cur) {
+  let html = '<label class="sw"><input type="checkbox" id="showEn"> показывать английский оригинал</label>', g = '';
+  for (const it of items) {
+    if (it.group !== g) { g = it.group; html += `<h3>${g}</h3>`; }
+    const asked = edits.some(e => e.target?.item === it.id && (e.status === 'pending' || e.status === 'proposed'));
+    html += `<button data-id="${it.id}" class="${it.id === cur ? 'on' : ''} ${asked ? 'asked' : ''}"><span class="n">${it.n}</span>${esc(it.title)}</button>`;
+  }
+  $('#nav').innerHTML = html;
+  $('#showEn').checked = document.body.classList.contains('show-en');
+}
+
+// one editable field: file + JSON path; the request target remembers both
+const field = (label, file, path, value, en = '', item) => `<div class="block" data-file="${file}" data-path='${JSON.stringify(path)}' data-item="${item}">
+  ${label ? `<div class="lab">${esc(label)}</div>` : ''}${en ? `<p class="en">${esc(en)}</p>` : ''}
+  <textarea rows="1" data-orig="${esc(value)}">${esc(value)}</textarea>
+  <div class="row"><button class="btn primary save" hidden>Сохранить</button><button class="btn undo" hidden>Отменить</button>
+    <button class="btn askbtn">✨ Попросить ИИ</button></div>
+  <div class="ask"><div class="sel"></div><textarea placeholder="Что сделать с текстом? Например: «сделай живее», «здесь Зуби — женщина», «короче»."></textarea>
+    <div class="row"><button class="btn primary send">Отправить в очередь</button><button class="btn cancel">Отмена</button></div></div></div>`;
+const picture = (file, job, caption) => `<figure data-job="${job}" data-img="${file}"><img src="${art(file)}" alt="" loading="lazy">
+  <figcaption>${esc(caption || '')} <button class="btn draw">🎨 Перерисовать</button></figcaption>
+  <div class="ask"><textarea placeholder="Что изменить на картинке?"></textarea>
+    <div class="row"><button class="btn primary sendimg">Отправить в очередь</button><button class="btn cancel">Отмена</button></div></div></figure>`;
+
+function render(id) {
+  const [kind, k] = id.split('-'), i = Number(k);
+  let html = '';
+  if (kind === 'rules') {
+    const s = manual.sections[i], en = manualEn?.sections?.[i];
+    html += `<h1>${esc(s.title)}</h1><p class="hint">Правила · раздел ${i + 1}</p>`;
+    html += field('Заголовок', 'assets/i18n/ru/library/manual.json', ['sections', i, 'title'], s.title, en?.title, id);
+    s.blocks.forEach((b, j) => {
+      if (b.p !== undefined) html += field('', 'assets/i18n/ru/library/manual.json', ['sections', i, 'blocks', j, 'p'], b.p, en?.blocks?.[j]?.p, id);
+      else html += '<p class="hint">[Словарь иконок — здесь не редактируется]</p>';
+    });
+    const shot = RULE_SHOTS[i] && `shots/ru/${RULE_SHOTS[i]}.webp`;
+    if (shot && has.has(shot)) html += `<figure><img src="${art(shot)}" alt=""><figcaption>Скриншот ремейка (снимается автоматически, не перерисовывается)</figcaption></figure>`;
+    if (ui[`lib.note.${i}`] !== undefined) html += field('Заметка «В ремейке»', 'assets/i18n/ru/ui.json', [`lib.note.${i}`], ui[`lib.note.${i}`], '', id);
+  }
+  if (kind === 'novella') {
+    const c = novella.parts[0].chapters[i], en = novellaEn?.parts?.[0]?.chapters?.[i];
+    html += `<h1>${esc(c.title)}</h1><p class="hint">Повесть · глава ${i + 1}</p>`;
+    if (has.has(`novella/ch${i}.webp`)) html += picture(`novella/ch${i}.webp`, `ill-${pad2(i)}`, 'Иллюстрация главы');
+    html += field('Заголовок', 'assets/i18n/ru/library/novella.json', ['parts', 0, 'chapters', i, 'title'], c.title, en?.title, id);
+    c.blocks.forEach((b, j) => { html += field('', 'assets/i18n/ru/library/novella.json', ['parts', 0, 'chapters', i, 'blocks', j, 'p'], b.p, en?.blocks?.[j]?.p, id); });
+  }
+  if (kind === 'story') {
+    const st = stories[i], file = `assets/i18n/ru/stories/story${i}.json`;
+    html += `<h1>История ${i}</h1><p class="tokens">Подстановки: {name} — герой истории (падеж: {name.gen}, .dat, .acc, .ins), {он|она} — по полу героя,
+      {myFiance} — жених Ветвел, {species} — вид героя. Их не трогай, если не меняешь смысл.</p>`;
+    const vars = [2, 3, 4, 5, 6, 7].filter(w => has.has(`stories/s${i}_${w}.webp`));
+    if (vars.length) html += `<p class="hint">У этой истории своя картинка для каждого персонажа, с которым она может случиться:</p><div class="variants">${vars.map(w => picture(`stories/s${i}_${w}.webp`, `st-${pad2(i)}@${w}`, NAMES[w])).join('')}</div>`;
+    else if (has.has(`stories/s${i}.webp`)) html += picture(`stories/s${i}.webp`, `st-${pad2(i)}`, 'Иллюстрация');
+    html += field('Текст', file, ['text'], st.text, storiesEn[i], id);
+    st.options.forEach((o, j) => {
+      html += `<div class="opt"><div class="lab">Ответ ${j + 1}</div>` + field('Вариант', file, ['options', j, 'title'], o.title, '', id);
+      (o.results || []).forEach((r, m) => { html += field(o.results.length > 1 ? `Результат ${m + 1}` : 'Результат', file, ['options', j, 'results', m], r, '', id); });
+      html += '</div>';
+    });
+  }
+  $('#main').innerHTML = html;
+  $('#main').querySelectorAll('textarea').forEach(fit);
+  $('#main').scrollTop = 0;
+  location.hash = id;
+  drawNav(id);
+}
+const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+
+// ---- interactions
+document.addEventListener('input', e => {
+  const t = e.target; if (t.tagName !== 'TEXTAREA') return; fit(t);
+  const blk = t.closest('.block'); if (!blk || t.closest('.ask')) return;
+  const changed = t.value !== t.dataset.orig;
+  t.classList.toggle('changed', changed); blk.querySelector('.save').hidden = blk.querySelector('.undo').hidden = !changed;
+});
+document.addEventListener('change', e => { if (e.target.id === 'showEn') document.body.classList.toggle('show-en', e.target.checked); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'qbtn') return document.body.classList.toggle('queue-open');
+  if (b.dataset.id) return render(b.dataset.id);
+  const blk = b.closest('.block'), fig = b.closest('figure');
+  if (b.classList.contains('save')) {
+    const t = blk.querySelector(':scope > textarea');
+    const r = await post('/__save', { file: blk.dataset.file, path: JSON.parse(blk.dataset.path), value: t.value });
+    if (r.ok) { t.dataset.orig = t.value; t.classList.remove('changed'); b.hidden = blk.querySelector('.undo').hidden = true; setLocal(blk, t.value); toast('Сохранено'); }
+    else toast('Ошибка: ' + (r.error || '?'));
+  }
+  if (b.classList.contains('undo')) { const t = blk.querySelector(':scope > textarea'); t.value = t.dataset.orig; t.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (b.classList.contains('askbtn')) {
+    const t = blk.querySelector(':scope > textarea'), ask = blk.querySelector('.ask');
+    const sel = t.selectionStart !== t.selectionEnd ? t.value.slice(t.selectionStart, t.selectionEnd) : '';
+    ask.dataset.sel = sel; ask.querySelector('.sel').textContent = sel ? `Выделено: «${sel}»` : 'Весь абзац (можно сначала выделить кусок текста)';
+    ask.classList.add('open'); ask.querySelector('textarea').focus();
+  }
+  if (b.classList.contains('draw')) { fig.querySelector('.ask').classList.add('open'); fig.querySelector('.ask textarea').focus(); }
+  if (b.classList.contains('cancel')) b.closest('.ask').classList.remove('open');
+  if (b.classList.contains('send')) {
+    const ask = blk.querySelector('.ask'), instr = ask.querySelector('textarea').value.trim(); if (!instr) return;
+    const t = blk.querySelector(':scope > textarea');
+    await addEdit({ type: 'text', status: 'pending', instruction: instr, selection: ask.dataset.sel || '', text: t.value,
+      target: { item: blk.dataset.item, file: blk.dataset.file, path: JSON.parse(blk.dataset.path) } });
+    ask.classList.remove('open'); ask.querySelector('textarea').value = ''; toast('В очереди');
+  }
+  if (b.classList.contains('sendimg')) {
+    const instr = fig.querySelector('.ask textarea').value.trim(); if (!instr) return;
+    await addEdit({ type: 'image', status: 'pending', instruction: instr, target: { item: location.hash.slice(1), job: fig.dataset.job, image: fig.dataset.img } });
+    fig.querySelector('.ask').classList.remove('open'); fig.querySelector('.ask textarea').value = ''; toast('В очереди');
+  }
+  // queue actions
+  const req = b.closest('.req'); if (!req) return;
+  const it = edits.find(x => x.id === req.dataset.id);
+  if (b.classList.contains('go')) { render(it.target.item); }
+  if (b.classList.contains('accept')) {
+    const r = await post('/__save', { file: it.target.file, path: it.target.path, value: it.proposal });
+    if (r.ok) { it.status = 'done'; await addEdit(it); setLocalByTarget(it.target, it.proposal); if (location.hash.slice(1) === it.target.item) render(it.target.item); toast('Принято'); }
+  }
+  if (b.classList.contains('reject')) { it.status = 'rejected'; await addEdit(it); }
+  if (b.classList.contains('drop')) { it.status = 'rejected'; await addEdit(it); }
+});
+// keep the in-memory copies in step with saved values (so re-rendering shows them)
+function setLocalByTarget(tg, value) {
+  const doc = tg.file.includes('manual') ? manual : tg.file.includes('novella') ? novella : tg.file.endsWith('ui.json') ? ui
+    : stories[Number(tg.file.match(/story(\d+)/)[1])];
+  let node = doc; for (const k of tg.path.slice(0, -1)) node = node[k]; node[tg.path.at(-1)] = value;
+}
+const setLocal = (blk, v) => setLocalByTarget({ file: blk.dataset.file, path: JSON.parse(blk.dataset.path) }, v);
+
+async function addEdit(item) { const saved = await post('/__edits', item); edits = edits.filter(x => x.id !== saved.id).concat(saved); drawQueue(); drawNav(location.hash.slice(1)); }
+function drawQueue() {
+  const st = { pending: 'ждёт Claude', proposed: 'есть вариант', done: 'готово', rejected: 'отклонено' };
+  const order = { proposed: 0, pending: 1, done: 2, rejected: 3 };
+  const list = [...edits].sort((a, b) => order[a.status] - order[b.status] || (b.at > a.at ? 1 : -1));
+  const where = t => { const it = items.find(x => x.id === t.item); return it ? `${it.group}: ${it.n}. ${it.title}` : t.item; };
+  $('#queue').innerHTML = `<h3>Очередь для Claude</h3><p class="hint">Запросы обрабатываю я, когда ты скажешь «обработай правки». Текстовые правки вернутся сюда вариантами — принять или отклонить.</p>` +
+    (list.map(e => `<div class="req ${e.status}" data-id="${e.id}"><span class="st">${st[e.status]}</span>
+      <div class="where go">${e.type === 'image' ? '🎨' : '✨'} ${esc(where(e.target))}</div>
+      ${e.selection ? `<div class="hint">«${esc(e.selection.slice(0, 160))}»</div>` : ''}
+      <div class="instr">${esc(e.instruction)}</div>
+      ${e.status === 'proposed' && e.proposal !== undefined ? `<div class="prop">${esc(e.proposal)}</div><div class="row"><button class="btn primary accept">Принять</button><button class="btn reject">Отклонить</button></div>` : ''}
+      ${e.note ? `<div class="hint">${esc(e.note)}</div>` : ''}
+      ${e.status === 'pending' ? '<div class="row"><button class="btn drop">Убрать</button></div>' : ''}</div>`).join('') || '<p class="hint">Пока пусто.</p>');
+}
+drawQueue();
+render(location.hash.slice(1) && items.some(x => x.id === location.hash.slice(1)) ? location.hash.slice(1) : items[0].id);
+// pick up my answers without reloading
+setInterval(async () => { const fresh = await get('/__edits'); if (fresh && JSON.stringify(fresh) !== JSON.stringify(edits)) { edits = fresh; drawQueue(); drawNav(location.hash.slice(1)); } }, 5000);
+</script>
+</body>
+</html>

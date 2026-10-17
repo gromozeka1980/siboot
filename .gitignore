@@ -19,3 +19,4 @@ node_modules/
 __pycache__/
 *.log
 _dosref/*.jsdos
+remake_art/edits.json
