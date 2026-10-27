@@ -24,6 +24,14 @@ const store = {
   clear(slot = 'auto') { try { localStorage.removeItem(KEY(slot)); } catch { /* ignore */ } },
 };
 const SLOTS = ['auto', 1, 2, 3];
+// difficulty: the remake shows Crawford's levels 1 and 2 and two of its own (engine levels 4 and 5); Crawford's level 3
+// is left to the classic version (its formula made it easier than level 1)
+const LEVELS = [
+  [1, 'lvEasy', 'Easy', 'Crawford\'s easy level: trusting, warm acolytes who play by habit'],
+  [2, 'lvMedium', 'Medium', 'Crawford\'s medium level: the same habits, cooler people'],
+  [4, 'lvHard', 'Hard', 'Remake: acolytes weigh every duel and remember the auras they saw'],
+  [5, 'lvCunning', 'Cunning', 'Remake: like Hard, but they deal only with people they like and take revenge on those who betrayed them'],
+];
 // toolbar icons (phones show the icon only, desktops the label)
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
@@ -78,7 +86,7 @@ function titleScreen(library) {
     <h1>${T('title', 'Trust & Betrayal')}</h1><div class="sub">${T('subtitle', 'The Legacy of Siboot')}</div>
     <div class="opts">
       <div class="opt-row"><span>${i18n.t('options.level')}</span><div class="seg" data-k="level">
-        ${[1, 2, 3, 4].map(v => `<button data-v="${v}" class="${v === 1 ? 'on' : ''}" ${v === 4 ? `title="${T('veryHardHint', 'Remake addition: opponents choose their auras by expected gain')}"` : ''}>${v === 4 ? T('veryHard', 'Very hard') : i18n.t(['', 'options.easy', 'options.medium', 'options.hard'][v])}</button>`).join('')}</div></div>
+        ${LEVELS.map(([v, k, en, hint]) => `<button data-v="${v}" class="${v === 1 ? 'on' : ''}" title="${esc(T(k + 'Hint', hint))}">${T(k, en)}</button>`).join('')}</div></div>
       <div class="opt-row"><span>${i18n.t('options.length')}</span><div class="seg" data-k="gameLeng">
         ${[1, 2, 3].map(v => `<button data-v="${v}" class="${v === 1 ? 'on' : ''}">${i18n.t(['', 'options.short', 'options.mediumLen', 'options.long'][v])}</button>`).join('')}</div></div>
       <div class="row">${saved ? `<button class="btn primary" data-continue style="flex:1">${T('continueGame', 'Continue')} · ${T('day', 'Day')} ${saved.s.day}</button>` : ''}

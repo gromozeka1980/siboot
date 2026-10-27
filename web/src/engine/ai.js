@@ -104,6 +104,7 @@ export async function planMove(g) {
     const loveThem = temp > 0 ? div(s.loyalty[Me] * temp, s.maxPers) : temp;
     temp = 2 * s.trust[Me][Him] + s.trstMood[Me] + obligation - loveThem + s.desLiked[Me]
       + (g.dosCompat ? (fromDialog ? (g.dlgSlot ?? 0) : -1) : s.desperation); // FIX #2: original read an uninitialised stack slot; dosCompat models it (see PlanMyMove.notes.md)
+    if (s.level === 5) temp += Math.min(0, s.love[Me][Him]); // remake "cunning": no deals with people they dislike
     if (s.nBetray[Me][victim2][s.day]) temp -= 4 * s.integrity[Me];
     if (s.nAttack[Me][victim1]) temp -= s.integrity[Me];
     if (s.nAttack[victim1][Me]) temp -= s.gullble[Me];

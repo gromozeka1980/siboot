@@ -22,7 +22,7 @@ export function pickAura(g, who1, who2, figger) {
   if (B2 === -1) B2 = High;
   if (B3 === -1) B3 = High;
 
-  if (s.level === 4) return smartPick(g, who1, who2);
+  if (s.level >= 4) return smartPick(g, who1, who2); // remake levels: 4 "hard", 5 "cunning"
   switch (s.level) {
     case 1: case 2: {
       x = 0; Low = A1;
@@ -73,12 +73,12 @@ const MEM_DAYS = 4;
 let attacking = false; // memory helps choosing whom and how to attack, not defending (else nobody ever wins)
 /** What knower knows of whose's aura k: today's knowledge, else a remembered count (level 4 only), else -1. */
 export function recalled(s, knower, whose, k) {
-  const v = s.auraCnt[k][whose][knower]; if (v >= 0 || s.level !== 4 || !attacking) return v;
+  const v = s.auraCnt[k][whose][knower]; if (v >= 0 || s.level < 4 || !attacking) return v;
   const m = s.aiMem?.[knower]?.[whose]?.[k]; return m && s.day - m.day <= MEM_DAYS ? m.v : -1;
 }
 /** Copies everyone's current knowledge into the level-4 memory (called before knowledge is shuffled at midnight). */
 export function rememberAuras(s) {
-  if (s.level !== 4) return;
+  if (s.level < 4) return;
   s.aiMem ||= {};
   for (let i = 1; i <= s.numChars; i++) for (let j = 1; j <= s.numChars; j++) if (i !== j) for (let k = 1; k <= 3; k++) {
     const v = s.auraCnt[k][j][i]; if (v >= 0) ((s.aiMem[i] ||= {})[j] ||= {})[k] = { v, day: s.day };
@@ -128,7 +128,7 @@ export function victory(g, winner, loser, lost) {
   A[lost][loser][0] = x;
   A[lost][loser][loser] = x;
   if (A[lost][loser][winner] >= 0) A[lost][loser][winner] = x;
-  const mem = s.level === 4 && s.aiMem; // level 4: both duellists saw the duel and note its result
+  const mem = s.level >= 4 && s.aiMem; // level 4: both duellists saw the duel and note its result
   if (mem?.[winner]?.[loser]?.[lost]) mem[winner][loser][lost].v = x;
   if (x > 0) {
     x = A[lost][winner][0] + 1;
@@ -203,6 +203,9 @@ export async function midnight(g) {
         [testCast, figMerit] = pickAura(g, who1, j, figMerit);
         attacking = false;
         figMerit -= div(s.love[who1][j], 8);
+        // remake "cunning": revenge - an acolyte goes for those it knows betrayed it (A/B 2026-10: reading the player's
+        // habits, random moves and ganging up on the leader made games easier or endless, so they were dropped)
+        if (s.level === 5) figMerit += 24 * s.hist.filter(e => e.wrd1 === j && e.wrd3 === who1 && e.know[who1]).length;
         if (s.nAttack[who1][j]) figMerit -= div(s.integrity[who1], 2); // DOS: Integrity[who1]
         if (figMerit > bestFig || (figMerit === bestFig && g.random() > 0)) { // Random only on ties
           bestFig = figMerit; who2 = j; cast1 = testCast;
