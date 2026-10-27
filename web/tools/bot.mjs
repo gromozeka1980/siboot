@@ -12,6 +12,7 @@ const POLICY = process.argv[5] || 'smart2';   // random | smart (first version) 
 const MAX_DAYS = 40;
 const STORY = process.env.STORY || 'smart';   // how the bot answers random-event stories: smart | random
 const PAUSE_EVERY = Number(process.env.PE || 3);   // S: small talk after this many offers
+const MEM = Number(process.env.MEM ?? 4);   // remember aura counts seen on earlier days for up to MEM days (0 = forget at midnight, as the AI does)
 const OFFER_CAP = Number(process.env.OC || 40);   // offers per visit; A/B 2026-10 (100 games): 40 beats 12 on level 3 (85 vs 67 wins), level 4 equal
 // smart2 rules, switchable for A/B tests (env F, default all): D defence by EV, A night attack by EV,
 // R deal details (whom to reveal/learn), C at most 4 offers per visit
@@ -69,7 +70,16 @@ class Bot {
     this.winner = 0; this.talk = 0; this.sincePause = 0; this.pause = false; this.stats = { duels: 0, won: 0, lost: 0, deals: 0, stories: 0, offered: 0, gotOffers: 0, myDealsTaken: 0 };
   }
   rand(n) { return Math.floor(this.rng.next() * n); }
-  known(w, k) { return this.s.auraCnt[k][w][this.P]; }
+  today(w, k) { return this.s.auraCnt[k][w][this.P]; }
+  /** What we know of w's aura k: today's value, else (MEM) the last one seen within MEM days, corrected by the duels we saw. */
+  known(w, k) {
+    const v = this.today(w, k); if (v >= 0 || !MEM) return v;
+    const m = this.mem?.[w]?.[k]; return m && this.s.day - m.day <= MEM ? m.v : -1;
+  }
+  remember() { // the notebook: copy today's knowledge
+    const s = this.s; this.mem ||= {};
+    for (let w = 1; w <= s.numChars; w++) for (let k = 1; k <= 3; k++) { const v = this.today(w, k); if (v >= 0) (this.mem[w] ||= {})[k] = { v, day: s.day }; }
+  }
   mine(k) { return this.s.auraCnt[k][this.P][this.P]; }
   weakest() { return [1, 2, 3].reduce((a, k) => (this.mine(k) < this.mine(a) ? k : a), 1); }
   /** Their likely play (the AI casts the aura that beats its own weakest), from what we know; 0 if unknown. */
@@ -102,6 +112,11 @@ class Bot {
     this.stats.duels++;
     if (a1 === a2) return;
     const won1 = (a1 === 1 && a2 === 2) || (a1 === 2 && a2 === 3) || (a1 === 3 && a2 === 1);
+    if (MEM) { // we saw the duel: the loser lost a point of the aura it played, the winner gained one
+      const [win, lose, a] = won1 ? [w1, w2, a2] : [w2, w1, a1], m = this.mem || {};
+      if (m[lose]?.[a]) m[lose][a].v = Math.max(0, m[lose][a].v - 1);
+      if (m[win]?.[a] && m[lose]?.[a]?.v > 0) m[win][a].v = Math.min(8, m[win][a].v + 1);
+    }
     if ((won1 ? w1 : w2) === this.P) this.stats.won++; else this.stats.lost++;
   }
 
@@ -136,6 +151,7 @@ class Bot {
 
   /** The word for the next slot, from the allowed list `ids`. */
   choose(ids) {
+    if (MEM) this.remember();
     const s = this.s, P = this.P, idx = s.sntcIndx, S = s.sentence[P], him = s.interloc[P];
     if (POLICY === 'random') return ids[this.rand(ids.length)];
     const has = w => ids.includes(w), first = (...ws) => ws.find(has);
@@ -159,7 +175,7 @@ class Bot {
         if (L[VerbA] === W.Reveal && L[ObjectA2] !== W.That && (has(W.Agree) || has(W.Reject))) {
           const y = L[ObjectA2], b = L[5] - 35;     // what I would learn
           // N (A/B): never accept
-          const learn = y >= 1 && y <= 7 && b >= 1 && b <= 3 && this.known(y, b) < 0;
+          const learn = y >= 1 && y <= 7 && b >= 1 && b <= 3 && this.today(y, b) < 0;
           if (learn && has(W.Agree) && !F.has('N')) { this.stats.deals++; return W.Agree; }
           return first(W.Reject, W.Agree);
         }

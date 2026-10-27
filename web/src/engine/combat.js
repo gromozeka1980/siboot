@@ -67,6 +67,24 @@ export function pickAura(g, who1, who2, figger) {
   return [result, figger];
 }
 
+// ---- level 4 memory (remake): like a player with notes, level-4 acolytes remember aura counts they saw on earlier
+// days (s.aiMem[knower][whose][aura] = {v, day}, kept MEM_DAYS days) and correct them by the duels they fought.
+const MEM_DAYS = 4;
+let attacking = false; // memory helps choosing whom and how to attack, not defending (else nobody ever wins)
+/** What knower knows of whose's aura k: today's knowledge, else a remembered count (level 4 only), else -1. */
+export function recalled(s, knower, whose, k) {
+  const v = s.auraCnt[k][whose][knower]; if (v >= 0 || s.level !== 4 || !attacking) return v;
+  const m = s.aiMem?.[knower]?.[whose]?.[k]; return m && s.day - m.day <= MEM_DAYS ? m.v : -1;
+}
+/** Copies everyone's current knowledge into the level-4 memory (called before knowledge is shuffled at midnight). */
+export function rememberAuras(s) {
+  if (s.level !== 4) return;
+  s.aiMem ||= {};
+  for (let i = 1; i <= s.numChars; i++) for (let j = 1; j <= s.numChars; j++) if (i !== j) for (let k = 1; k <= 3; k++) {
+    const v = s.auraCnt[k][j][i]; if (v >= 0) ((s.aiMem[i] ||= {})[j] ||= {})[k] = { v, day: s.day };
+  }
+}
+
 // ---- level 4 ("very hard", remake): expected value instead of Crawford's level-3 formula ----
 const BEATS = { 1: 2, 2: 3, 3: 1 }, BEATER = { 1: 3, 2: 1, 3: 2 };
 /** Value of an aura position for its owner: the weakest aura matters most (8/8/8 wins). */
@@ -79,7 +97,7 @@ const worth = a => 10 * Math.min(...a) + a[0] + a[1] + a[2];
  */
 function smartPick(g, who1, who2) {
   const A = g.s.auraCnt, mine = [1, 2, 3].map(k => A[k][who1][0]);
-  const known = [1, 2, 3].map(k => A[k][who2][who1]);
+  const known = [1, 2, 3].map(k => recalled(g.s, who1, who2, k));
   const ks = [1, 2, 3].filter(k => known[k - 1] >= 0);
   const guess = { 1: 1 / 3, 2: 1 / 3, 3: 1 / 3 };
   if (ks.length) {
@@ -110,6 +128,8 @@ export function victory(g, winner, loser, lost) {
   A[lost][loser][0] = x;
   A[lost][loser][loser] = x;
   if (A[lost][loser][winner] >= 0) A[lost][loser][winner] = x;
+  const mem = s.level === 4 && s.aiMem; // level 4: both duellists saw the duel and note its result
+  if (mem?.[winner]?.[loser]?.[lost]) mem[winner][loser][lost].v = x;
   if (x > 0) {
     x = A[lost][winner][0] + 1;
     if (x > 8) x = 8;
@@ -179,7 +199,9 @@ export async function midnight(g) {
       let bestFig = -1000;
       for (let j = 1; j <= N; j++) if (j !== who1) {
         let testCast;
+        attacking = true;
         [testCast, figMerit] = pickAura(g, who1, j, figMerit);
+        attacking = false;
         figMerit -= div(s.love[who1][j], 8);
         if (s.nAttack[who1][j]) figMerit -= div(s.integrity[who1], 2); // DOS: Integrity[who1]
         if (figMerit > bestFig || (figMerit === bestFig && g.random() > 0)) { // Random only on ties
@@ -223,6 +245,7 @@ export async function midnight(g) {
     const sumAuras = A[1][i][i] + A[2][i][i] + A[3][i][i];
     if (sumAuras === 23 && s.storyParm[41] > 0 && i !== P) s.storyParm[41] = 40 + i;
   }
+  rememberAuras(s);
   g.shuffleAuraKnowledge();
   for (let i = 1; i <= N; i++) for (let j = 1; j <= N; j++) { s.nAttack[i][j] = false; s.visits[i][j] = 0; }
   s.time = DAWN;
