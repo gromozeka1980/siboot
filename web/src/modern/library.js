@@ -159,6 +159,7 @@ export class Library {
         </nav>
         <main class="lib-page">
           <div class="lib-tools">
+            <button class="lib-tocbtn" data-toc aria-label="${t('lib.contents')}">☰ <span>${this.cur.index + 1} / ${book.chapters.length}</span></button>
             <button data-font="-1" aria-label="${t('lib.smaller')}">A−</button>
             <button data-font="1" aria-label="${t('lib.larger')}">A+</button>
             <button class="lib-close" data-close aria-label="${t('lib.close')}">×</button>
@@ -183,8 +184,10 @@ export class Library {
   step(d) { if (this.cur && this.open) this.read(this.cur.id, this.cur.index + d); }
 
   onClick(e) {
-    const t = e.target.closest('[data-open],[data-close],[data-shelf],[data-ch],[data-step],[data-font]');
-    if (!t) { if (e.target === this.el) this.close(); return; }
+    const t = e.target.closest('[data-open],[data-close],[data-shelf],[data-ch],[data-step],[data-font],[data-toc]');
+    const reader = this.el.querySelector('.lib-reader');
+    if (!t) { if (e.target === this.el) this.close(); else if (reader?.classList.contains('toc-open') && !e.target.closest('.lib-toc')) reader.classList.remove('toc-open'); return; }
+    if ('toc' in t.dataset) { e.preventDefault(); reader.classList.toggle('toc-open'); reader.querySelector('.lib-toc a.cur')?.scrollIntoView({ block: 'center' }); return; }
     e.preventDefault();
     if (t.dataset.open) this.read(t.dataset.open, store.get(t.dataset.open + '.chapter', 0));
     else if ('close' in t.dataset) this.close();

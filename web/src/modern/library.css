@@ -96,10 +96,28 @@ body.library-open .lib-launch { display: none; }
 }
 .lib-launch.prominent button:hover { background: #3a2f55; border-color: #3a2f55; }
 
-@media (max-width: 760px) {
-  .lib-reader { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .lib-toc { max-height: 34vh; }
-  .lib-page { padding-top: 56px; }
+.lib-tocbtn { display: none; }
+/* phones (portrait and landscape): the text gets the whole screen; the contents slide in from the left (☰) */
+@media (max-width: 760px), (max-height: 520px) {
+  .lib-reader { grid-template-columns: 1fr; position: relative; overflow: hidden; }
+  .lib-toc { position: absolute; inset: 0 auto 0 0; width: min(82vw, 340px); z-index: 4; transform: translateX(-105%);
+    transition: transform .25s ease; box-shadow: 12px 0 40px rgba(0, 0, 0, .45); padding-top: calc(16px + env(safe-area-inset-top)); }
+  .lib-reader.toc-open .lib-toc { transform: none; }
+  .lib-reader.toc-open::after { content: ''; position: absolute; inset: 0; background: rgba(8, 6, 12, .45); z-index: 3; }
+  .lib-page { padding: 0 18px calc(24px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+  .lib-tools { position: sticky; top: 0; float: none; margin: 0 -18px 18px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+    border-radius: 0; display: flex; align-items: center; gap: 6px; background: rgba(244, 239, 227, .96); border-bottom: 1px solid var(--rule);
+    box-shadow: none; backdrop-filter: blur(6px); }
+  .lib-tocbtn { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font: 600 15px system-ui, sans-serif !important; color: var(--ink) !important; }
+  .lib-tocbtn span { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .lib-tools button { min-height: 38px; min-width: 40px; }
+  .lib-page article { font-size: calc(18px * var(--fs, 1)); line-height: 1.6; }
+  .lib-page h2 { font-size: 1.7em; }
+  .lib-page p { text-align: left; hyphens: manual; }
+  figure.illus { margin: 0 -18px 1.2em; } figure.illus img { border-radius: 0; box-shadow: none; }
+  .lib-nav { margin-top: 28px; gap: 8px; }
+  .lib-nav button { max-width: 46%; padding: 12px 0; font-size: 15px; }
+  .lib-shelf { width: calc(100% - 20px); padding: 22px 16px; }
 }
 
 /* dictionary icons (remake art) */
@@ -115,3 +133,4 @@ figure.shot { margin: 0 0 1.2em; } figure.shot img { width: 100%; border-radius:
 figure.shot figcaption { font-size: .8em; opacity: .7; margin-top: .3em; }
 .remake-note { margin: 0 0 1.2em; padding: .7em 1em; border-left: 3px solid #c9a24f; background: #f8efd9; border-radius: 6px; font: .82em/1.5 system-ui, sans-serif; color: #4a3f2c; }
 .remake-note b { color: #8a6a24; }
+@media (max-height: 520px) { figure.illus img { max-height: 62vh; object-fit: cover; } }
