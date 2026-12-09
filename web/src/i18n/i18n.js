@@ -53,6 +53,8 @@ export const EN = {
   'lib.note.13': "The same choices are on the title screen of the remake.",
   'lib.note.14': "A story opens as a card over the scene; pick one of the four answers.",
   'lib.title': 'The Library of Kira', 'lib.warning': 'Persons who play this game without reading the rules and the novella are wasting their time!',
+  'lib.remakeItem': 'Remake rules', 'lib.readRemake': 'Remake rules',
+  'lib.blurbRemake': 'What the remake changes: the Hard and Cunning levels, the campaign deadline and the strongest-auras rule, the aura notebook.',
   'lib.blurbRules': 'How the campaign for the Shepherdship works: dreams and auras, deals, promises and betrayal, and the dictionary of eeyal.',
   'lib.chapters': 'chapter|chapters', 'lib.sections': 'section|sections', 'lib.continue': 'continue reading', 'lib.interlude': 'Interlude', 'lib.untitled': 'Untitled',
   'lib.credits': 'Texts by Chris Crawford, from the booklet in the 1987 game box.',

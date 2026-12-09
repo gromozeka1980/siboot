@@ -87,6 +87,7 @@ function titleScreen(library) {
     <div class="opts">
       <div class="opt-row"><span>${i18n.t('options.level')}</span><div class="seg" data-k="level">
         ${LEVELS.map(([v, k, en, hint]) => `<button data-v="${v}" class="${v === 1 ? 'on' : ''}" title="${esc(T(k + 'Hint', hint))}">${T(k, en)}</button>`).join('')}</div></div>
+      <div class="lv-desc" id="lvdesc">${esc(T(LEVELS[0][1] + 'Hint', LEVELS[0][3]))}</div>
       <div class="opt-row"><span>${i18n.t('options.length')}</span><div class="seg" data-k="gameLeng">
         ${[1, 2, 3].map(v => `<button data-v="${v}" class="${v === 1 ? 'on' : ''}">${i18n.t(['', 'options.short', 'options.mediumLen', 'options.long'][v])}</button>`).join('')}</div></div>
       <div class="row">${saved ? `<button class="btn primary" data-continue style="flex:1">${T('continueGame', 'Continue')} · ${T('day', 'Day')} ${saved.s.day}</button>` : ''}
@@ -94,13 +95,14 @@ function titleScreen(library) {
         ${SLOTS.slice(1).some(k => store.get(k)) ? `<button class="btn" data-load style="flex:1">${T('load', 'Load')}</button>` : ''}</div>
       <div class="warn">${i18n.t('options.warn2')} ${i18n.t('options.warn3')} ${i18n.t('options.warn4')}</div>
     </div>
-    <div class="links"><button data-lib="novella">${i18n.t('lib.readNovella')}</button><button data-lib="rules">${i18n.t('lib.readRules')}</button>
+    <div class="links"><button data-lib="novella">${i18n.t('lib.readNovella')}</button><button data-lib="rules">${i18n.t('lib.readRules')}</button><button data-lib="remake">${i18n.t('lib.readRemake')}</button>
       <button data-lang>${i18n.lang === 'en' ? 'Русский' : 'English'}</button><a href="index.html${location.search}">${T('classic', 'Original 1987 version')}</a></div>
   </div></div>`;
   return new Promise(resolve => root.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const seg = b.closest('.seg');
-    if (seg) { opt[seg.dataset.k] = Number(b.dataset.v); seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }
+    if (seg) { opt[seg.dataset.k] = Number(b.dataset.v); seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      if (seg.dataset.k === 'level') { const L = LEVELS.find(l => l[0] === opt.level); document.getElementById('lvdesc').innerHTML = esc(T(L[1] + 'Hint', L[3])) + (opt.level >= 4 ? ` <button data-lib="remake" class="lv-more">${esc(T('lvMore', 'More…'))}</button>` : ''); } }
     if (b.dataset.lib) library.show(b.dataset.lib);
     if ('lang' in b.dataset) switchLanguage();
     if ('start' in b.dataset) { root.onclick = null; resolve(opt); }
@@ -355,6 +357,15 @@ async function play(assets, labels, library, opt) {
   sound.setMode(s.time > 1260 ? 'night' : 'day');
   if (!opt.resume) {
     view.logHTML(`<div class="day-sep">${T('day', 'Day')} 1</div>`);
+    if (opt.level >= 4) {
+      const m = view.modal(`<h2>${esc(T(LEVELS.find(l => l[0] === opt.level)[1], ''))}</h2>
+        <p>${esc(T('lvIntro', 'This is a remake level, and its rules differ from Crawford’s. The first to gather 8-8-8 still wins — but the campaign lasts {N} days. If nobody has 8-8-8 on the night of the last day, the acolyte with the strongest auras (weakest aura × 10 + the sum of all three) becomes Shepherd.').replace('{N}', 12 + 6 * opt.gameLeng))}</p>
+        ${opt.level === 5 ? `<p>${esc(T('lvIntro5', 'On Cunning the acolytes trade only with people they like, and take revenge at night on those who betrayed them.'))}</p>` : ''}
+        <div class="row"><button class="btn" data-lib="remake">${esc(T('lvRules', 'Remake rules'))}</button><button class="btn primary" data-ok>${i18n.t('btn.ok')}</button></div>`);
+      await new Promise(res => m.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.lib) { m.style.display = 'none'; library.onClose = () => { m.style.display = ''; library.onClose = null; }; library.show('remake'); }
+        else { m.remove(); res(); } }));
+    }
     await view.narrate(1, P); await view.narrate(2, P);
     game.newWordSet(true);
   }

@@ -1,0 +1,106 @@
+{
+ "title": "Remake rules",
+ "author": "",
+ "source": "",
+ "note": "What the remake changes in Crawford's rules.",
+ "sections": [
+  {
+   "title": "About this book",
+   "blocks": [
+    {
+     "p": "The rules and the novella describe the 1987 game, and the remake reproduces it faithfully. On Easy and Medium you play exactly by Crawford's rules: the first to gather 8 / 8 / 8 wins."
+    },
+    {
+     "p": "The remake also has two levels of its own, Hard and Cunning. The rivals think differently there, and the victory condition is a little wider. Everything that differs from Crawford's book on those levels is collected here."
+    }
+   ]
+  },
+  {
+   "title": "Four levels",
+   "blocks": [
+    {
+     "p": "<em>Easy</em> is Crawford's level 1. The acolytes are trusting and well disposed to you, and in the night duel they play by habit: the aura that beats their own weakest. Learn their weak spot and you know their move."
+    },
+    {
+     "p": "<em>Medium</em> is Crawford's level 2. Same habits, cooler people."
+    },
+    {
+     "p": "<em>Hard</em> is a remake level. The acolytes weigh every duel and remember the auras they saw on earlier days."
+    },
+    {
+     "p": "<em>Cunning</em> is a remake level. Everything as on Hard, and on top of that the acolytes trade only with people they like, and take revenge on those who betrayed them."
+    },
+    {
+     "p": "Where is Crawford's Hard level? A flaw in its formula made the rivals waste their victories, so it was easier than Easy. It stays in the original version of the game; in the remake two new levels replace it."
+    }
+   ]
+  },
+  {
+   "title": "How to win on the remake levels",
+   "blocks": [
+    {
+     "p": "The goal is the same: be the first to gather 8 / 8 / 8. But the campaign has a deadline. The Council of Kira cannot wait for a new Shepherd forever: a short game lasts 18 days, a medium one 24, a long one 30. The days left are shown by the clock (“Day 5 of 24”) and in the morning summary."
+    },
+    {
+     "p": "If nobody has 8 / 8 / 8 on the night of the last day, the acolyte with the <em>strongest auras</em> becomes Shepherd. Strength is the weakest aura × 10 plus the sum of all three. The weak link weighs ten times more, just as in Crawford's rules, where an even set wins, not a big sum."
+    },
+    {
+     "p": "Example. Gardbore has 8 / 8 / 5: 5 × 10 + 21 = 71. Zubi has 7 / 7 / 7: 7 × 10 + 21 = 91. Same points, but the Council chooses Zubi. On a tie, the Council chooses you."
+    },
+    {
+     "p": "As in Crawford's rules, if all your auras fall to zero, you lose."
+    }
+   ]
+  },
+  {
+   "title": "The start of the campaign",
+   "blocks": [
+    {
+     "p": "Every acolyte starts with 8 in every aura and then loses a few points at random. Crawford takes 2 points in a short game, 4 in a medium one and 6 in a long one. The remake levels take 4, 5 and 6, so even a short campaign lasts about ten days instead of being settled in a couple of nights."
+    }
+   ]
+  },
+  {
+   "title": "What is different on Hard",
+   "blocks": [
+    {
+     "p": "At night an acolyte chooses its aura by calculation, not habit: it estimates what the opponent is likely to play and picks the move with the greatest expected gain. The weak link matters most, exactly as in the strength rule."
+    },
+    {
+     "p": "The acolytes remember auras they saw on earlier days (up to four days back) and correct them by the results of their own duels. They use this memory to choose whom to attack; in defence they rely only on what they know today."
+    },
+    {
+     "p": "They are harder to predict than on Easy: knowing a rival's weak aura is not enough, you must think about what it knows about you."
+    }
+   ]
+  },
+  {
+   "title": "What is different on Cunning",
+   "blocks": [
+    {
+     "p": "Everything on Hard, plus two rules."
+    },
+    {
+     "p": "<em>Deals only with friends.</em> An acolyte who dislikes you is much less willing to trade. Information comes through relationships: greetings, flattery, promises, help."
+    },
+    {
+     "p": "<em>Revenge.</em> Every deal betrays someone: you give away somebody's aura. If the one you gave away learns about it — and gossip travels fast on Kira — that acolyte is much more likely to attack you at night. Trading with everyone is dangerous here: choose whom you betray."
+    }
+   ]
+  },
+  {
+   "title": "What else the remake has",
+   "blocks": [
+    {
+     "p": "<em>The aura notebook.</em> Every midnight everyone forgets the others' auras and learns one of each anew. The remake writes down what you saw: faded numbers marked “d2” in the aura table are knowledge from earlier days. The rules do not change — any careful player kept such notes on paper."
+    },
+    {
+     "p": "<em>The advisor</em> (the 💡 button) suggests a move, <em>tips</em> explain the interface, <em>Wait till evening</em> skips empty hours. All of them can be turned off in the menu."
+    },
+    {
+     "p": "Details about every screen are in the “In the remake” notes in Crawford's rules."
+    }
+   ]
+  }
+ ]
+}

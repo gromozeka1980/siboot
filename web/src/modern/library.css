@@ -25,6 +25,7 @@
   transition: transform .15s, box-shadow .15s; color: var(--ink);
 }
 .book[data-open="rules"] { border-left-color: var(--tanaga); }
+.book[data-open="remake"] { border-left-color: var(--katsin); }
 .book:hover, .book:focus-visible { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 0, 0, .15); outline: none; }
 .book-kind { font: 600 12px/1 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .book-title { font-size: 24px; }

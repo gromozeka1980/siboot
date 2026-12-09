@@ -64,8 +64,9 @@ export class Library {
     if (this.books) return this.books;
     const get = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
     // translated books live in assets/i18n/<lang>/library/ (tools/library_i18n.py); English is the fallback
-    const [manual, novella, remake] = await Promise.all([...['manual.json', 'novella.json'].map(async f =>
-      (i18n.active && await get(`assets/i18n/${i18n.lang}/library/${f}`)) || get(BASE + f)), get('assets/remake/manifest.json')]);
+    const [manual, novella, remake, remakeRules] = await Promise.all([...['manual.json', 'novella.json'].map(async f =>
+      (i18n.active && await get(`assets/i18n/${i18n.lang}/library/${f}`)) || get(BASE + f)), get('assets/remake/manifest.json'),
+      (async () => (i18n.active && await get(`assets/i18n/${i18n.lang}/library/remake.json`)) || get(BASE + 'remake.json'))()]);
     const has = new Set(remake || []);
     const books = {};
     if (novella) { // the 1987 novella from the game box, illustrated (assets/remake/novella/ch<N>.webp)
@@ -83,6 +84,9 @@ export class Library {
         }),
       };
     }
+    if (remakeRules) // the remake's own rules: its two difficulty levels, the campaign deadline, the notebook
+      books.remake = { id: 'remake', kind: t('lib.remakeItem'), meta: remakeRules, title: remakeRules.title,
+        chapters: remakeRules.sections.map(s => ({ title: s.title, blocks: s.blocks })) };
     this.books = books;
     return books;
   }
@@ -122,6 +126,7 @@ export class Library {
         <div class="books">
           ${card('novella', t('lib.blurbNovella'))}
           ${card('rules', t('lib.blurbRules'))}
+          ${card('remake', t('lib.blurbRemake'))}
         </div>
         <footer>${t('lib.credits')} ${t('lib.f1')}${i18n.active ? ' ' + t('lib.translation') : ''}</footer>
       </div>`;

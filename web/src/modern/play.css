@@ -369,3 +369,6 @@ body.no-advisor #advise { display: none; }
 
 #waitlong[hidden] { display: none; }
 @media (max-width: 760px) and (min-height: 521px) { .actions #waitlong { flex: 0 0 48px; } }
+.lv-desc { font-size: 13px; color: var(--muted); margin: -4px 0 12px 140px; min-height: 2.6em; line-height: 1.4; }
+.lv-more { background: none; border: 0; color: var(--gold); cursor: pointer; padding: 0; text-decoration: underline; font-size: 13px; }
+@media (max-width: 760px) { .lv-desc { margin-left: 0; } }
