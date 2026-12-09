@@ -77,7 +77,8 @@ export class Game {
     const pick3 = () => { let j; do j = Math.abs(div(this.random(), 8192)); while (!(j > 0 && j <= 3)); return j; };
     for (let i = 1; i <= N; i++) {
       for (let j = 1; j <= 3; j++) s.auraCnt[j][i][0] = 8;
-      for (let k = 1; k <= 2 * gameLeng; k++) s.auraCnt[pick3()][i][0]--;
+      // remake levels (4, 5): 4/5/6 missing points, so that even a short game leaves time to play (Crawford: 2/4/6)
+      for (let k = 1; k <= (level >= 4 ? 3 + gameLeng : 2 * gameLeng); k++) s.auraCnt[pick3()][i][0]--;
       for (let j = 1; j <= 3; j++) s.auraCnt[j][i][i] = s.auraCnt[j][i][0];
       for (let j = 1; j <= N; j++) {
         for (let k = 1; k <= 64; k++) s.nBetray[i][j][k] = false;

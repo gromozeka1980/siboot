@@ -29,7 +29,7 @@ const SLOTS = ['auto', 1, 2, 3];
 const LEVELS = [
   [1, 'lvEasy', 'Easy', 'Crawford\'s easy level: trusting, warm acolytes who play by habit'],
   [2, 'lvMedium', 'Medium', 'Crawford\'s medium level: the same habits, cooler people'],
-  [4, 'lvHard', 'Hard', 'Remake: acolytes weigh every duel and remember the auras they saw'],
+  [4, 'lvHard', 'Hard', 'Remake: acolytes weigh every duel and remember the auras they saw. The campaign lasts 18/24/30 days, then the strongest auras win'],
   [5, 'lvCunning', 'Cunning', 'Remake: like Hard, but they deal only with people they like and take revenge on those who betrayed them'],
 ];
 // toolbar icons (phones show the icon only, desktops the label)

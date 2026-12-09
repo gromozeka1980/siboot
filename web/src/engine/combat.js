@@ -70,8 +70,8 @@ export function pickAura(g, who1, who2, figger) {
 // ---- level 4 memory (remake): like a player with notes, level-4 acolytes remember aura counts they saw on earlier
 // days (s.aiMem[knower][whose][aura] = {v, day}, kept MEM_DAYS days) and correct them by the duels they fought.
 const MEM_DAYS = 4;
-/** Last day of the campaign on the remake levels: 15, 20 or 25 days by game length (Crawford's levels have none). */
-export const campaignDays = s => (s.level >= 4 ? 10 + 5 * s.gameLeng : 0);
+/** Last day of the campaign on the remake levels: 18, 24 or 30 days by game length (Crawford's levels have none). */
+export const campaignDays = s => (s.level >= 4 ? 12 + 6 * s.gameLeng : 0);
 let attacking = false; // memory helps choosing whom and how to attack, not defending (else nobody ever wins)
 /** What knower knows of whose's aura k: today's knowledge, else a remembered count (level 4 only), else -1. */
 export function recalled(s, knower, whose, k) {

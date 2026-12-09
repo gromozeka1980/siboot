@@ -49,7 +49,7 @@ class BotView {
   combatRound() {}
   async combat(w1, w2, a1, a2) { this.bot.duel(w1, w2, a1, a2); }
   async defence(attacker) { return this.bot.defend(attacker); }
-  async victory(who) { this.bot.winner = who; this.bot.g.quit = true; }
+  async victory(who, why) { this.bot.winner = who; this.bot.stats.deadline = why === 'deadline' ? 1 : 0; this.bot.g.quit = true; }
   midnight() { this.before = [0, 1, 2, 3, 4, 5, 6, 7].map(w => [1, 2, 3].map(k => this.bot.s.auraCnt[k][w][0])); }
   dawn() { // NPC progress: total aura points (max of the six) and points "gained" into an already full aura (wasted wins)
     const s = this.bot.s, st = this.bot.stats;
@@ -280,5 +280,5 @@ for (const level of LEVELS) {
   for (const r of lost) byWinner[r.winner] = (byWinner[r.winner] || 0) + 1;
   console.log(`level ${level} (${POLICY}${F.size ? ':' + [...F].join('') : ''}, length ${LENG}, ${GAMES} games): Vetvel wins ${won.length}, loses ${lost.length}, undecided ${none.length}` +
     ` | days to win ${avg(won, r => r.day)}, to lose ${avg(lost, r => r.day)} | duels won/lost ${avg(res, r => r.won)}/${avg(res, r => r.lost)}` +
-    ` | accepted ${avg(res, r => r.deals)} offers made ${avg(res, r => r.offered)} taken ${avg(res, r => r.myDealsTaken)} received ${avg(res, r => r.gotOffers)} | other winners ${JSON.stringify(byWinner)}`);
+    ` | accepted ${avg(res, r => r.deals)} offers made ${avg(res, r => r.offered)} taken ${avg(res, r => r.myDealsTaken)} received ${avg(res, r => r.gotOffers)} | other winners ${JSON.stringify(byWinner)} | by deadline ${res.filter(r => r.deadline).length}`);
 }
