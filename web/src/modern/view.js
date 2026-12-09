@@ -2,6 +2,7 @@
 // Renders into the DOM of play.html; the engine state (g.s) is read directly for the panels.
 
 import { W, NIGHT, SubjectA, VerbA } from '../engine/constants.js';
+import { campaignDays } from '../engine/combat.js';
 import { i18n } from '../i18n/i18n.js';
 import { gloss, sentenceWords } from './gloss.js';
 import { sound } from './sound.js';
@@ -218,11 +219,12 @@ export class ModernView {
       <div class="defend">${[1, 2, 3].map(j => `<button data-a="${j}" ${A[j][P][P] > 0 ? '' : 'disabled'}>${auraSvg(j)}${T('aura.' + j, ['', 'tanaga', 'katsin', 'shial'][j])}</button>`).join('')}</div>`;
     return new Promise(res => d.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) res(Number(b.dataset.a)); }));
   }
-  async victory(who) {
+  async victory(who, why) {
     sound.play('victory');
     this.night?.remove();
     const m = this.modal(`<div class="victory"><img src="${portrait(who)}" alt=""><h2>${esc(this.name(who))}</h2>
       <div class="sub serif" style="font-size:24px;color:var(--gold)">${esc(i18n.t('victory.title'))}</div>
+      ${why === 'deadline' ? `<p class="muted">${esc(T('deadlineWin', 'The campaign is over: nobody gathered 8-8-8 in time, and the Council of Kira chose the acolyte with the strongest auras.'))}</p>` : ''}
       <div class="row" style="justify-content:center"><button class="btn primary" data-ok>${T('newGame', 'New game')}</button></div></div>`);
     await new Promise(res => m.querySelector('[data-ok]').addEventListener('click', res));
     m.remove(); document.body.classList.remove('night');
@@ -258,6 +260,7 @@ export class ModernView {
     const m = this.modal(`<h2>${T('morning', 'Morning')} · ${T('day', 'Day')} ${s.day}</h2>
       <h3>${T('rNight', 'Tonight')}</h3><ul class="list">${L.duels.map(d => `<li>${esc(duel(d))}</li>`).join('') || `<li class="muted">${T('rQuiet', 'Nobody fought you.')}</li>`}</ul>
       <h3>${T('rAuras', 'Your auras')}</h3><div class="recap-auras">${diff}</div>
+      ${campaignDays(s) ? `<p class="${campaignDays(s) - s.day < 3 ? 'down' : 'muted'}">${esc(T('daysLeft', 'Days left in the campaign: {N}. On the night of the last day, if nobody has 8-8-8, the acolyte with the strongest auras becomes Shepherd.').replace('{N}', campaignDays(s) - s.day + 1))}</p>` : ''}
       <h3>${T('rKnow', 'What you know today')}</h3><div class="muted" style="font-size:13px">${T('rKnowHint', 'Every midnight each acolyte learns one aura of every other — and forgets the rest.')}</div>
       <ul class="list cols">${facts.map(f => `<li>${f}</li>`).join('')}</ul>
       <div class="row"><button class="btn primary" data-ok>${T('continue', 'Continue')}</button></div>`);
@@ -280,7 +283,8 @@ export class ModernView {
     if (!this.g || this.dead || !this.el('clock')) return;
     const s = this.s, P = s.player, N = s.numChars;
     document.body.classList.toggle('night', s.time > NIGHT || !!this.night);
-    this.el('clock').innerHTML = `${T('day', 'Day')} <b>${s.day}</b> · <b>${hhmm(s.time)}</b>`;
+    const last = campaignDays(s);
+    this.el('clock').innerHTML = `${T('day', 'Day')} <b>${s.day}</b>${last ? `<span class="muted"> ${T('of', 'of')} ${last}</span>` : ''} · <b>${hhmm(s.time)}</b>`;
 
     // where am I, who is here
     const loc = s.charLocn[P], him = s.interloc[P];

@@ -70,6 +70,8 @@ export function pickAura(g, who1, who2, figger) {
 // ---- level 4 memory (remake): like a player with notes, level-4 acolytes remember aura counts they saw on earlier
 // days (s.aiMem[knower][whose][aura] = {v, day}, kept MEM_DAYS days) and correct them by the duels they fought.
 const MEM_DAYS = 4;
+/** Last day of the campaign on the remake levels: 15, 20 or 25 days by game length (Crawford's levels have none). */
+export const campaignDays = s => (s.level >= 4 ? 10 + 5 * s.gameLeng : 0);
 let attacking = false; // memory helps choosing whom and how to attack, not defending (else nobody ever wins)
 /** What knower knows of whose's aura k: today's knowledge, else a remembered count (level 4 only), else -1. */
 export function recalled(s, knower, whose, k) {
@@ -205,7 +207,7 @@ export async function midnight(g) {
         figMerit -= div(s.love[who1][j], 8);
         // remake "cunning": revenge - an acolyte goes for those it knows betrayed it (A/B 2026-10: reading the player's
         // habits, random moves and ganging up on the leader made games easier or endless, so they were dropped)
-        if (s.level === 5) figMerit += 24 * s.hist.filter(e => e.wrd1 === j && e.wrd3 === who1 && e.know[who1]).length;
+        if (s.level === 5) figMerit += 12 * s.hist.filter(e => e.wrd1 === j && e.wrd3 === who1 && e.know[who1]).length;
         if (s.nAttack[who1][j]) figMerit -= div(s.integrity[who1], 2); // DOS: Integrity[who1]
         if (figMerit > bestFig || (figMerit === bestFig && g.random() > 0)) { // Random only on ties
           bestFig = figMerit; who2 = j; cast1 = testCast;
@@ -236,6 +238,12 @@ export async function midnight(g) {
     let bestVal = 128, bestIndx = 0;
     for (let i = 2; i <= N; i++) if (s.love[i][P] < bestVal) { bestVal = s.love[i][P]; bestIndx = i; }
     return view.victory(bestIndx);
+  }
+  // remake levels (4, 5): the campaign has a last day; if nobody has 8-8-8 by that night, the strongest set wins
+  if (s.level >= 4 && s.day >= campaignDays(s)) {
+    let best = 0, bestV = -1;
+    for (let i = 1; i <= N; i++) { const v = worth([1, 2, 3].map(k => A[k][i][0])); if (v > bestV || (v === bestV && i === P)) { bestV = v; best = i; } }
+    return view.victory(best, 'deadline');
   }
 
   s.storyParm[41] = 1024;

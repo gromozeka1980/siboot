@@ -67,7 +67,7 @@ class Bot {
     this.g.rng = new Rng(seed);
     this.g.initChars(); this.g.initGame(level, LENG, true);
     this.s = this.g.s; this.P = this.s.player;
-    this.winner = 0; this.talk = 0; this.sincePause = 0; this.pause = false; this.stats = { duels: 0, won: 0, lost: 0, deals: 0, stories: 0, offered: 0, gotOffers: 0, myDealsTaken: 0 };
+    this.winner = 0; this.talk = 0; this.sincePause = 0; this.pause = false; this.warm = {}; this.flatter = false; this.stats = { duels: 0, won: 0, lost: 0, deals: 0, stories: 0, offered: 0, gotOffers: 0, myDealsTaken: 0 };
   }
   rand(n) { return Math.floor(this.rng.next() * n); }
   today(w, k) { return this.s.auraCnt[k][w][this.P]; }
@@ -176,13 +176,19 @@ class Bot {
           const y = L[ObjectA2], b = L[5] - 35;     // what I would learn
           // N (A/B): never accept
           const learn = y >= 1 && y <= 7 && b >= 1 && b <= 3 && this.today(y, b) < 0;
-          if (learn && has(W.Agree) && !F.has('N')) { this.stats.deals++; return W.Agree; }
+          const z = L[7], careful = F.has('K') && z >= 1 && z <= 7 && s.love[z][P] > 30;   // K: don't betray someone who likes us
+          if (learn && !careful && has(W.Agree) && !F.has('N')) { this.stats.deals++; return W.Agree; }
           return first(W.Reject, W.Agree);
         }
         if (has(W.Answer)) return W.Answer;
         // S: every PAUSE_EVERY offers, small talk instead - a sentence the listener has no reply to gives him the initiative,
         // and only then can he offer a deal himself
         if (F.has('S') && has(W.SayFeel) && this.sincePause >= PAUSE_EVERY) { this.sincePause = 0; this.pause = true; return W.SayFeel; }
+        // U: warm up people who don't like us before trading (flatter, promise not to attack or betray)
+        if (F.has('U') && s.love[him][P] < 20 && (this.warm[him] || 0) < 3) {
+          this.warm[him] = (this.warm[him] || 0) + 1;
+          if (has(W.NAttack)) return W.NAttack; if (has(W.NBetray)) return W.NBetray; if (has(W.SayFeel)) { this.flatter = true; return W.SayFeel; }
+        }
         if (has(W.Reveal) && this.talk < (F.has('C') ? 4 : OFFER_CAP)) { this.stats.offered++; this.sincePause++; return W.Reveal; }
         if (has(W.NAttack) && this.talk < 6) return W.NAttack;
         if (has(W.NBetray) && this.talk < 6) return W.NBetray;
@@ -190,12 +196,13 @@ class Bot {
         if (has(W.Goodbye)) { this.talk = 0; return W.Goodbye; }
         return ids[0];
       }
-      this.talk = 0;
+      this.talk = 0; this.warm = {};
       if (process.env.HOME_WAIT && s.charLocn[P] === P && s.time < 720 && has(W.Wait)) return W.Wait;   // A/B: receive visitors at home in the morning
       if (has(W.Go)) return W.Go;
       return first(W.Wait) ?? ids[0];
     }
     if (S[VerbA] === W.Greet) return first(W.Warm, W.Nice, W.Sincere) ?? ids[0];
+    if (S[VerbA] === W.SayFeel && this.flatter) { this.flatter = false; return first(W.Flatter, W.Love, W.Trust, W.STalk) ?? ids[0]; }
     if (S[VerbA] === W.SayFeel && this.pause) { this.pause = false; return first(W.STalk, W.Flatter) ?? ids[0]; }
     if (S[VerbA] === W.SayFeel) return first(W.Flatter, W.STalk, W.Love, W.Trust) ?? ids[0];
     if (S[VerbA] === W.Answer) return first(W.Nobody) ?? ids[0];   // never gossip (that betrays someone)
@@ -212,6 +219,7 @@ class Bot {
         const unknown = w => [1, 2, 3].filter(k => this.known(w, k) < 0).length;
         return people.sort((a, b) => (this.threat(b) + 3 * unknown(b)) - (this.threat(a) + 3 * unknown(a)))[0];
       }
+      if (people.length && F.has('K')) return people.sort((a, b) => s.love[a][P] - s.love[b][P] || this.threat(b) - this.threat(a))[0];   // K: betray those who dislike us anyway
       if (people.length) return people.sort((a, b) => this.threat(b) - this.threat(a))[0];   // reveal the leader: others will fight him
       if (auras.length) return auras[0];
     }
