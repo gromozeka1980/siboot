@@ -1,0 +1,20 @@
+// English version of the remake-only screens: title level hint, start card, library shelf, rules note
+import { chromium } from 'playwright';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 800 } }); const errs = [];
+p.on('pageerror', e => errs.push(e.message));
+await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('siboot.tips', '{"off":true}'); } catch {} });
+await p.goto('http://localhost:8766/play.html?lang=en'); await sleep(2500);
+await p.click('.seg[data-k="level"] button[data-v="5"]'); await sleep(300);
+console.log('levels:', await p.$$eval('.seg[data-k="level"] button', bs => bs.map(b => b.textContent)), '| desc:', await p.$eval('#lvdesc', e => e.textContent));
+console.log('links:', await p.$$eval('.links button, .links a', bs => bs.map(b => b.textContent)));
+await p.click('[data-start]'); await sleep(2500);
+console.log('intro:', (await p.$eval('.modal .sheet', e => e.innerText)).replace(/\s+/g, ' ').slice(0, 400));
+await p.click('.modal [data-ok]'); await sleep(800);
+console.log('clock:', await p.$eval('#clock', e => e.textContent));
+await p.click('[data-cmd="library"]'); await sleep(1200);
+console.log('shelf:', await p.$$eval('.book .book-title', bs => bs.map(b => b.textContent)));
+await p.click('.book[data-open="rules"]'); await sleep(800);
+await p.click('.lib-toc a[data-ch="13"]'); await sleep(800);
+console.log('note13:', (await p.$eval('.remake-note', e => e.textContent)).slice(0, 160));
+console.log('errors', errs); await b.close();
